@@ -1,0 +1,110 @@
+// ==========================================
+// HỆ THỐNG QUẢN LÝ DƯỢC PHẨM - PHARMACARE
+// Cách dùng: Mở https://dbdiagram.io và dán toàn bộ mã này vào khung bên trái
+// ==========================================
+
+Table users {
+  id bigint [pk, increment]
+  name varchar [not null]
+  email varchar [unique, not null]
+  phone varchar
+  role varchar [default: 'pharmacist', note: 'admin | pharmacist']
+  status varchar [default: 'active', note: 'active | inactive']
+  salary decimal(12,2) [default: 0]
+  email_verified_at timestamp
+  password varchar [not null]
+  remember_token varchar
+  created_at timestamp
+  updated_at timestamp
+
+  Note: 'Bảng quản lý nhân viên và tài khoản người dùng'
+}
+
+Table categories {
+  id bigint [pk, increment]
+  name varchar [not null]
+  description text
+  created_at timestamp
+  updated_at timestamp
+
+  Note: 'Bảng danh mục thuốc điều trị'
+}
+
+Table suppliers {
+  id bigint [pk, increment]
+  code varchar [unique, not null]
+  name varchar [not null]
+  phone varchar
+  email varchar
+  address varchar
+  description text
+  created_at timestamp
+  updated_at timestamp
+
+  Note: 'Bảng quản lý nhà cung cấp dược phẩm'
+}
+
+Table medicines {
+  id bigint [pk, increment]
+  name varchar [not null]
+  code varchar [unique, not null]
+  category_id bigint [not null]
+  supplier_id bigint [note: 'Nhà cung cấp thuốc']
+  unit varchar [not null, note: 'Viên, Vỉ, Hộp, Chai, Tuýp,...']
+  price decimal(12,2) [not null]
+  stock int [not null, default: 0]
+  expiry_date date [not null]
+  description text
+  created_at timestamp
+  updated_at timestamp
+
+  Note: 'Bảng thông tin thuốc và số lượng tồn kho'
+}
+
+Table invoices {
+  id bigint [pk, increment]
+  code varchar [unique, not null]
+  customer_name varchar [not null, default: 'Khách lẻ']
+  customer_phone varchar
+  user_id bigint [not null]
+  total_amount decimal(14,2) [default: 0]
+  payment_method varchar [not null, default: 'cash', note: 'cash | transfer | card']
+  status varchar [not null, default: 'paid', note: 'paid | cancelled']
+  note text
+  created_at timestamp
+  updated_at timestamp
+
+  Note: 'Bảng hóa đơn bán lẻ thuốc tại quầy'
+}
+
+Table invoice_details {
+  id bigint [pk, increment]
+  invoice_id bigint [not null]
+  medicine_id bigint [not null]
+  quantity int [not null]
+  unit_price decimal(12,2) [not null]
+  total_price decimal(14,2) [not null]
+  created_at timestamp
+  updated_at timestamp
+
+  Note: 'Bảng chi tiết danh sách thuốc bán trong hóa đơn'
+}
+
+// ==========================================
+// MỐI QUAN HỆ GIỮA CÁC BẢNG (RELATIONSHIPS)
+// ==========================================
+
+// 1. Một danh mục có nhiều thuốc (1 - N)
+Ref: categories.id < medicines.category_id [delete: cascade]
+
+// 2. Một nhà cung cấp cung ứng nhiều loại thuốc (1 - N)
+Ref: suppliers.id < medicines.supplier_id [delete: set null]
+
+// 3. Một nhân viên/dược sĩ lập nhiều hóa đơn bán lẻ (1 - N)
+Ref: users.id < invoices.user_id [delete: cascade]
+
+// 4. Một hóa đơn có nhiều dòng chi tiết thuốc bán (1 - N)
+Ref: invoices.id < invoice_details.invoice_id [delete: cascade]
+
+// 5. Một loại thuốc xuất hiện trong nhiều hóa đơn bán lẻ (1 - N)
+Ref: medicines.id < invoice_details.medicine_id [delete: cascade]
